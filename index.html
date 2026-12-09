@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VELORAA — Modern Heritage Clothing</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body { background: #FAF7F2; color: #1E1B18; font-family: 'Inter', sans-serif; }
+    .font-editorial { font-family: 'Cormorant Garamond', Georgia, serif; }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="bg-[#1E1B18] text-[#FAF7F2] text-xs tracking-wider py-2 px-4 text-center">
+    COMPLIMENTARY SHIPPING OVER ₹3,999 &nbsp;|&nbsp; USE CODE <strong>VELORAA10</strong> FOR 10% OFF
+  </div>
+
+  <header class="sticky top-0 z-40 bg-[#FAF7F2]/90 backdrop-blur-md border-b border-[#E5DDD0]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <nav class="hidden md:flex gap-7 text-xs uppercase tracking-[0.16em] font-medium">
+        <a href="#shop" class="hover:text-[#9E472A]">Collections</a>
+        <a href="/admin.html" class="hover:text-[#9E472A]">Admin</a>
+      </nav>
+      <a href="#shop" class="font-editorial text-2xl sm:text-3xl font-semibold tracking-[0.22em] uppercase">VELORAA</a>
+      <button id="cartOpenBtn" type="button" class="px-4 py-1.5 rounded-full bg-[#1E1B18] text-[#FAF7F2] text-xs font-medium">
+        Bag (<span id="cartBadge">0</span>)
+      </button>
+    </div>
+  </header>
+
+  <section id="shop" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+      <div>
+        <p class="text-xs uppercase tracking-[0.22em] text-[#9E472A] font-semibold mb-1">Live Catalog</p>
+        <h1 class="font-editorial text-4xl sm:text-5xl font-semibold">Curated Pieces</h1>
+      </div>
+      <div id="categoryTabs" class="flex flex-wrap gap-2">
+        <button type="button" data-cat="All" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#1E1B18] text-[#FAF7F2]">All</button>
+        <button type="button" data-cat="Shirts" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#F2ECE1]">Shirts</button>
+        <button type="button" data-cat="Co-ords" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#F2ECE1]">Co-ords</button>
+        <button type="button" data-cat="Outerwear" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#F2ECE1]">Outerwear</button>
+        <button type="button" data-cat="Dresses" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#F2ECE1]">Dresses</button>
+      </div>
+    </div>
+
+    <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+  </section>
+
+  <!-- Cart Drawer -->
+  <div id="cartDrawer" class="hidden fixed inset-0 z-50 bg-black/50 flex justify-end">
+    <div class="bg-[#FAF7F2] w-full max-w-md h-full flex flex-col p-6 border-l border-[#E5DDD0]">
+      <div class="flex justify-between items-center pb-4 border-b border-[#E5DDD0]">
+        <h2 class="font-editorial text-2xl font-semibold">Your Bag</h2>
+        <button id="closeCartBtn" type="button" class="text-xs text-[#6B6259]">Close</button>
+      </div>
+      <div id="cartItems" class="flex-1 overflow-y-auto py-4 space-y-4"></div>
+      <div class="border-t border-[#E5DDD0] pt-4 space-y-3">
+        <input id="promoInput" type="text" placeholder="Promo code (VELORAA10)" class="w-full px-3.5 py-2 rounded-lg border border-[#E5DDD0] text-xs" />
+        <div class="flex justify-between font-semibold text-sm">
+          <span>Total</span>
+          <span id="cartTotal">₹0</span>
+        </div>
+        <button id="openCheckoutBtn" type="button" class="w-full py-3 rounded-full bg-[#1E1B18] text-[#FAF7F2] text-xs uppercase tracking-widest font-semibold">
+          Pay with Razorpay
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div id="checkoutModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-[#FAF7F2] rounded-2xl max-w-md w-full p-6 border border-[#E5DDD0]">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-editorial text-2xl font-semibold">Shipping Details</h3>
+        <button id="closeCheckoutBtn" type="button" class="text-xs text-[#6B6259]">Close</button>
+      </div>
+      <form id="checkoutForm" class="space-y-3 text-sm">
+        <input id="chkName" required placeholder="Full Name" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0]" />
+        <input id="chkEmail" type="email" required placeholder="Email" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0]" />
+        <input id="chkPhone" required placeholder="Phone (+91...)" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0]" />
+        <input id="chkAddress" required placeholder="Full Shipping Address" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0]" />
+        <p id="checkoutError" class="hidden text-xs text-red-600"></p>
+        <button type="submit" class="w-full py-3 rounded-full bg-[#9E472A] text-white text-xs uppercase tracking-widest font-semibold">
+          Continue to Payment
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let products = [];
+    let cart = [];
+    let activeCat = 'All';
+
+    async function loadProducts() {
+      const res = await fetch('/api/products');
+      products = await res.json();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const list = activeCat === 'All' ? products : products.filter(p => p.category === activeCat);
+      document.getElementById('productGrid').innerHTML = list.map(p => `
+        <article class="flex flex-col">
+          <div class="relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#F2ECE1] border border-[#E5DDD0] mb-3">
+            <img src="${p.image_url}" alt="${p.title}" class="w-full h-full object-cover" />
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#FAF7F2]/90 text-[10px] uppercase tracking-wider font-semibold">${p.badge}</span>
+          </div>
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-[#6B6259]">${p.category} • ${p.stock} left</p>
+              <h3 class="font-editorial text-xl font-semibold">${p.title}</h3>
+            </div>
+            <span class="text-sm font-semibold">₹${p.price.toLocaleString('en-IN')}</span>
+          </div>
+          <button type="button" data-add="${p.id}" class="mt-3 py-2 rounded-full bg-[#1E1B18] text-[#FAF7F2] hover:bg-[#9E472A] text-xs uppercase tracking-wider font-medium">
+            Add to Bag
+          </button>
+        </article>
+      `).join('');
+    }
+
+    function renderCart() {
+      document.getElementById('cartBadge').textContent = cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById('cartItems').innerHTML = cart.map(item => {
+        const p = products.find(x => x.id === item.productId);
+        if (!p) return '';
+        return `
+          <div class="flex justify-between items-center border-b border-[#E5DDD0] pb-3 text-sm">
+            <div>
+              <p class="font-medium">${p.title}</p>
+              <p class="text-xs text-[#6B6259]">Qty: ${item.qty} × ₹${p.price.toLocaleString('en-IN')}</p>
+            </div>
+            <button type="button" data-rem="${p.id}" class="text-xs text-red-600">Remove</button>
+          </div>
+        `;
+      }).join('') || '<p class="text-sm text-[#6B6259] text-center py-10">Your bag is empty.</p>';
+
+      const sub = cart.reduce((s, i) => {
+        const p = products.find(x => x.id === i.productId);
+        return s + (p ? p.price * i.qty : 0);
+      }, 0);
+      const promo = document.getElementById('promoInput').value.trim().toUpperCase() === 'VELORAA10' ? Math.round(sub * 0.1) : 0;
+      const after = sub - promo;
+      const ship = after === 0 || after >= 3999 ? 0 : 199;
+      document.getElementById('cartTotal').textContent = '₹' + (after + ship).toLocaleString('en-IN');
+    }
+
+    document.getElementById('categoryTabs').addEventListener('click', (e) => {
+      const b = e.target.closest('.cat-btn');
+      if (!b) return;
+      activeCat = b.dataset.cat;
+      document.querySelectorAll('.cat-btn').forEach(x => {
+        x.className = x.dataset.cat === activeCat
+          ? 'cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#1E1B18] text-[#FAF7F2]'
+          : 'cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#F2ECE1]';
+      });
+      renderProducts();
+    });
+
+    document.getElementById('productGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-add]');
+      if (!btn) return;
+      const existing = cart.find(i => i.productId === btn.dataset.add);
+      if (existing) existing.qty += 1;
+      else cart.push({ productId: btn.dataset.add, size: 'M', qty: 1 });
+      renderCart();
+      document.getElementById('cartDrawer').classList.remove('hidden');
+    });
+
+    document.getElementById('cartItems').addEventListener('click', (e) => {
+      const rem = e.target.closest('[data-rem]');
+      if (!rem) return;
+      cart = cart.filter(i => i.productId !== rem.dataset.rem);
+      renderCart();
+    });
+
+    document.getElementById('promoInput').addEventListener('input', renderCart);
+    document.getElementById('cartOpenBtn').addEventListener('click', () => document.getElementById('cartDrawer').classList.remove('hidden'));
+    document.getElementById('closeCartBtn').addEventListener('click', () => document.getElementById('cartDrawer').classList.add('hidden'));
+    document.getElementById('openCheckoutBtn').addEventListener('click', () => {
+      if (cart.length === 0) return;
+      document.getElementById('cartDrawer').classList.add('hidden');
+      document.getElementById('checkoutModal').classList.remove('hidden');
+    });
+    document.getElementById('closeCheckoutBtn').addEventListener('click', () => document.getElementById('checkoutModal').classList.add('hidden'));
+
+    document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('checkoutError');
+      errEl.classList.add('hidden');
+      const res = await fetch('/api/orders/create-razorpay-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer: {
+            name: document.getElementById('chkName').value,
+            email: document.getElementById('chkEmail').value,
+            phone: document.getElementById('chkPhone').value,
+            address: document.getElementById('chkAddress').value
+          },
+          items: cart,
+          promoCode: document.getElementById('promoInput').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        errEl.textContent = data.error || 'Could not initiate payment';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const rzp = new Razorpay({
+        key: data.razorpayKeyId,
+        amount: data.amount,
+        currency: data.currency,
+        name: 'VELORAA',
+        description: 'Order ' + data.orderNumber,
+        order_id: data.razorpayOrderId,
+        handler: async function (response) {
+          const vRes = await fetch('/api/orders/verify-payment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(response)
+          });
+          const vData = await vRes.json();
+          if (vData.success) {
+            cart = [];
+            renderCart();
+            loadProducts();
+            document.getElementById('checkoutModal').classList.add('hidden');
+            alert('Order confirmed: ' + vData.orderNumber);
+          }
+        }
+      });
+      rzp.open();
+    });
+
+    loadProducts();
+  </script>
+</body>
+</html>

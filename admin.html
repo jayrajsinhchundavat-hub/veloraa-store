@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VELORAA Admin — Store Management</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body { background: #FAF7F2; color: #1E1B18; font-family: 'Inter', sans-serif; }
+    .font-editorial { font-family: 'Cormorant Garamond', serif; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <!-- Header -->
+  <header class="bg-[#1E1B18] text-[#FAF7F2] px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <span class="font-editorial text-2xl tracking-[0.2em]">VELORAA</span>
+      <span class="text-xs uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-[#9E472A] text-white">Admin</span>
+    </div>
+    <div class="flex items-center gap-4 text-xs">
+      <a href="/" class="hover:underline">View Storefront</a>
+      <button id="logoutBtn" type="button" class="hidden px-3.5 py-1.5 rounded-full border border-[#FAF7F2]/30 hover:bg-[#FAF7F2]/10">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- Login View -->
+  <main id="loginView" class="max-w-md mx-auto mt-20 px-4">
+    <div class="bg-white rounded-2xl border border-[#E5DDD0] p-8 shadow-sm">
+      <h1 class="font-editorial text-3xl mb-1">Admin Sign In</h1>
+      <p class="text-xs text-[#6B6259] mb-6">Sign in with your Supabase Admin account to manage products &amp; orders.</p>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs uppercase tracking-wider font-medium mb-1">Email</label>
+          <input id="loginEmail" type="email" required class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0] text-sm" placeholder="admin@veloraa.in" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider font-medium mb-1">Password</label>
+          <input id="loginPassword" type="password" required class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0] text-sm" />
+        </div>
+        <p id="loginError" class="hidden text-xs text-red-600"></p>
+        <button type="submit" class="w-full py-3 rounded-full bg-[#1E1B18] text-[#FAF7F2] hover:bg-[#9E472A] text-xs uppercase tracking-widest font-semibold transition-colors">
+          Sign In
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Dashboard View -->
+  <main id="dashboardView" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <!-- KPI Row -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white p-5 rounded-2xl border border-[#E5DDD0]">
+        <p class="text-xs uppercase tracking-wider text-[#6B6259]">Paid Revenue</p>
+        <p id="kpiRevenue" class="font-editorial text-3xl font-semibold mt-1">₹0</p>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-[#E5DDD0]">
+        <p class="text-xs uppercase tracking-wider text-[#6B6259]">Total Orders</p>
+        <p id="kpiOrders" class="font-editorial text-3xl font-semibold mt-1">0</p>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-[#E5DDD0]">
+        <p class="text-xs uppercase tracking-wider text-[#6B6259]">Active Products</p>
+        <p id="kpiProducts" class="font-editorial text-3xl font-semibold mt-1">0</p>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-[#E5DDD0]">
+        <p class="text-xs uppercase tracking-wider text-[#6B6259]">Low Stock (&lt;5)</p>
+        <p id="kpiLowStock" class="font-editorial text-3xl font-semibold mt-1 text-[#9E472A]">0</p>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex gap-2 border-b border-[#E5DDD0] pb-3">
+      <button type="button" data-tab="orders" class="admin-tab px-4 py-2 rounded-full text-xs font-semibold bg-[#1E1B18] text-[#FAF7F2]">Orders</button>
+      <button type="button" data-tab="products" class="admin-tab px-4 py-2 rounded-full text-xs font-semibold bg-[#F2ECE1] text-[#1E1B18]">Products &amp; Inventory</button>
+    </div>
+
+    <!-- Orders Panel -->
+    <section id="ordersPanel" class="bg-white rounded-2xl border border-[#E5DDD0] overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-[#F2ECE1] text-xs uppercase tracking-wider text-[#6B6259]">
+          <tr>
+            <th class="px-5 py-3.5">Order</th>
+            <th class="px-5 py-3.5">Customer</th>
+            <th class="px-5 py-3.5">Items</th>
+            <th class="px-5 py-3.5">Total</th>
+            <th class="px-5 py-3.5">Payment</th>
+            <th class="px-5 py-3.5">Fulfillment</th>
+          </tr>
+        </thead>
+        <tbody id="ordersTableBody" class="divide-y divide-[#E5DDD0]"></tbody>
+      </table>
+    </section>
+
+    <!-- Products Panel -->
+    <section id="productsPanel" class="hidden space-y-6">
+      <div class="flex justify-between items-center">
+        <h2 class="font-editorial text-2xl font-semibold">Catalog</h2>
+        <button id="openAddProductBtn" type="button" class="px-5 py-2.5 rounded-full bg-[#9E472A] text-white text-xs uppercase tracking-wider font-semibold">
+          + Add Product
+        </button>
+      </div>
+      <div class="bg-white rounded-2xl border border-[#E5DDD0] overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-[#F2ECE1] text-xs uppercase tracking-wider text-[#6B6259]">
+            <tr>
+              <th class="px-5 py-3.5">Product</th>
+              <th class="px-5 py-3.5">Category</th>
+              <th class="px-5 py-3.5">Price</th>
+              <th class="px-5 py-3.5">Stock</th>
+              <th class="px-5 py-3.5">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="productsTableBody" class="divide-y divide-[#E5DDD0]"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add Product Modal -->
+  <div id="addProductModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-[#FAF7F2] rounded-2xl max-w-lg w-full p-6 border border-[#E5DDD0] max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-editorial text-2xl font-semibold">Add New Product</h3>
+        <button id="closeAddProductBtn" type="button" class="text-sm text-[#6B6259]">Close</button>
+      </div>
+      <form id="addProductForm" class="space-y-3 text-sm">
+        <input name="title" required placeholder="Product Title (e.g. Ajrakh Linen Jacket)" class="w-full px-3.5 py-2 rounded-lg border border-[#E5DDD0]" />
+        <div class="grid grid-cols-2 gap-3">
+          <select name="category" class="px-3.5 py-2 rounded-lg border border-[#E5DDD0]">
+            <option>Shirts</option><option>Co-ords</option><option>Outerwear</option><option>Dresses</option>
+          </select>
+          <input name="price" type="number" required placeholder="Price (INR)" class="px-3.5 py-2 rounded-lg border border-[#E5DDD0]" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <input name="stock" type="number" required value="15" placeholder="Stock" class="px-3.5 py-2 rounded-lg border border-[#E5DDD0]" />
+          <input name="badge" placeholder="Badge (e.g. New Arrival)" class="px-3.5 py-2 rounded-lg border border-[#E5DDD0]" />
+        </div>
+        <input name="image_url" required placeholder="Image URL (https://...)" class="w-full px-3.5 py-2 rounded-lg border border-[#E5DDD0]" />
+        <input name="fabric" required placeholder="Fabric (e.g. 100% Handloom Linen)" class="w-full px-3.5 py-2 rounded-lg border border-[#E5DDD0]" />
+        <input name="craft" required placeholder="Craft detail" class="w-full px-3.5 py-2 rounded-lg border border-[#E5DDD0]" />
+        <textarea name="description" required rows="2" placeholder="Product description" class="w-full px-3.5 py-2 rounded-lg border border-[#E5DDD0]"></textarea>
+        <button type="submit" class="w-full py-3 rounded-full bg-[#1E1B18] text-white text-xs uppercase tracking-widest font-semibold">Save Product</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let sb = null;
+    let accessToken = null;
+
+    async function init() {
+      const cfg = await fetch('/api/config').then(r => r.json());
+      sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) {
+        accessToken = session.access_token;
+        showDashboard();
+      }
+    }
+
+    async function apiFetch(url, opts = {}) {
+      return fetch(url, {
+        ...opts,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + accessToken,
+          ...(opts.headers || {})
+        }
+      });
+    }
+
+    async function showDashboard() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('dashboardView').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      await loadData();
+    }
+
+    async function loadData() {
+      const [ordersRes, productsRes] = await Promise.all([
+        apiFetch('/api/admin/orders'),
+        apiFetch('/api/admin/products')
+      ]);
+      if (ordersRes.status === 401 || ordersRes.status === 403) {
+        await sb.auth.signOut();
+        location.reload();
+        return;
+      }
+      const orders = await ordersRes.json();
+      const products = await productsRes.json();
+
+      const paidRev = orders.filter(o => o.payment_status === 'paid').reduce((s, o) => s + o.total, 0);
+      document.getElementById('kpiRevenue').textContent = '₹' + paidRev.toLocaleString('en-IN');
+      document.getElementById('kpiOrders').textContent = orders.length;
+      document.getElementById('kpiProducts').textContent = products.filter(p => p.active).length;
+      document.getElementById('kpiLowStock').textContent = products.filter(p => p.stock < 5).length;
+
+      document.getElementById('ordersTableBody').innerHTML = orders.map(o => `
+        <tr>
+          <td class="px-5 py-4 font-medium">${o.order_number}<div class="text-xs text-[#6B6259]">${new Date(o.created_at).toLocaleDateString('en-IN')}</div></td>
+          <td class="px-5 py-4">${o.customer_name}<div class="text-xs text-[#6B6259]">${o.customer_email}</div></td>
+          <td class="px-5 py-4 text-xs">${(o.order_items || []).map(i => `${i.product_title} (${i.size}) x${i.quantity}`).join('<br>')}</td>
+          <td class="px-5 py-4 font-semibold">₹${o.total.toLocaleString('en-IN')}</td>
+          <td class="px-5 py-4"><span class="px-2.5 py-1 rounded-full text-xs font-medium ${o.payment_status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${o.payment_status}</span></td>
+          <td class="px-5 py-4">
+            <select data-order-id="${o.id}" class="order-status-select px-2.5 py-1.5 rounded-lg border border-[#E5DDD0] text-xs">
+              ${['unfulfilled', 'processing', 'shipped', 'delivered', 'cancelled'].map(st => `<option value="${st}" ${o.fulfillment_status === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="px-5 py-8 text-center text-[#6B6259]">No orders yet.</td></tr>';
+
+      document.getElementById('productsTableBody').innerHTML = products.map(p => `
+        <tr>
+          <td class="px-5 py-4 font-medium">${p.title}</td>
+          <td class="px-5 py-4 text-[#6B6259]">${p.category}</td>
+          <td class="px-5 py-4">₹${p.price.toLocaleString('en-IN')}</td>
+          <td class="px-5 py-4"><input type="number" min="0" value="${p.stock}" data-stock-id="${p.id}" class="stock-input w-20 px-2 py-1 border border-[#E5DDD0] rounded-lg text-xs" /></td>
+          <td class="px-5 py-4"><button type="button" data-del-prod="${p.id}" class="text-xs text-red-600 hover:underline">Delete</button></td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        const errEl = document.getElementById('loginError');
+        errEl.textContent = error.message;
+        errEl.classList.remove('hidden');
+        return;
+      }
+      accessToken = data.session.access_token;
+      showDashboard();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await sb.auth.signOut();
+      location.reload();
+    });
+
+    document.querySelectorAll('.admin-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.getElementById('ordersPanel').classList.toggle('hidden', tab !== 'orders');
+        document.getElementById('productsPanel').classList.toggle('hidden', tab !== 'products');
+        document.querySelectorAll('.admin-tab').forEach(b => {
+          const active = b.dataset.tab === tab;
+          b.className = active
+            ? 'admin-tab px-4 py-2 rounded-full text-xs font-semibold bg-[#1E1B18] text-[#FAF7F2]'
+            : 'admin-tab px-4 py-2 rounded-full text-xs font-semibold bg-[#F2ECE1] text-[#1E1B18]';
+        });
+      });
+    });
+
+    document.getElementById('ordersTableBody').addEventListener('change', async (e) => {
+      const sel = e.target.closest('.order-status-select');
+      if (!sel) return;
+      await apiFetch('/api/admin/orders/' + sel.dataset.orderId, {
+        method: 'PATCH',
+        body: JSON.stringify({ fulfillment_status: sel.value })
+      });
+    });
+
+    document.getElementById('productsTableBody').addEventListener('change', async (e) => {
+      const inp = e.target.closest('.stock-input');
+      if (!inp) return;
+      await apiFetch('/api/admin/products/' + inp.dataset.stockId, {
+        method: 'PATCH',
+        body: JSON.stringify({ stock: Number(inp.value) })
+      });
+    });
+
+    document.getElementById('productsTableBody').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-del-prod]');
+      if (!btn) return;
+      await apiFetch('/api/admin/products/' + btn.dataset.delProd, { method: 'DELETE' });
+      loadData();
+    });
+
+    document.getElementById('openAddProductBtn').addEventListener('click', () => {
+      document.getElementById('addProductModal').classList.remove('hidden');
+    });
+    document.getElementById('closeAddProductBtn').addEventListener('click', () => {
+      document.getElementById('addProductModal').classList.add('hidden');
+    });
+    document.getElementById('addProductForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = Object.fromEntries(fd.entries());
+      await apiFetch('/api/admin/products', { method: 'POST', body: JSON.stringify(payload) });
+      e.target.reset();
+      document.getElementById('addProductModal').classList.add('hidden');
+      loadData();
+    });
+
+    init();
+  </script>
+</body>
+</html>
