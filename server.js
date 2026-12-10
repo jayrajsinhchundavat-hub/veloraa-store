@@ -3,12 +3,12 @@ const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
-const Razorpay = require('razorpay');
 const { createClient } = require('@supabase/supabase-js');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const PORT = process.env.PORT || 3000;
@@ -18,10 +18,12 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET
-});
+const PAYU_KEY = (process.env.PAYU_KEY || '').trim();
+const PAYU_SALT = (process.env.PAYU_SALT || '').trim();
+const PAYU_BASE_URL =
+  (process.env.PAYU_ENV || 'test').toLowerCase() === 'live'
+    ? 'https://secure.payu.in/_payment'
+    : 'https://test.payu.in/_payment';
 
 // Middleware: Verify Supabase JWT & Admin Email
 async function requireAdmin(req, res, next) {
@@ -51,8 +53,7 @@ async function requireAdmin(req, res, next) {
 app.get('/api/config', (req, res) => {
   res.json({
     supabaseUrl: process.env.SUPABASE_URL,
-    supabaseAnonKey: process.env.SUPABASE_ANON_KEY,
-    razorpayKeyId: process.env.RAZORPAY_KEY_ID
+    supabaseAnonKey: process.env.SUPABASE_ANON_KEY
   });
 });
 
@@ -68,9 +69,13 @@ app.get('/api/products', async (req, res) => {
   res.json(data);
 });
 
-// Public: Create Order & Razorpay Order (server-side price calculation)
-app.post('/api/orders/create-razorpay-order', async (req, res) => {
+// Public: Create Order & Generate PayU Payment Payload (server-side price calculation)
+app.post('/api/orders/create-payu-order', async (req, res) => {
   try {
+    if (!PAYU_KEY || !PAYU_SALT) {
+      return res.status(500).json({ error: 'PayU keys are not configured on the server yet.' });
+    }
+
     const { customer, items, promoCode } = req.body;
     if (!customer?.name || !customer?.email || !customer?.phone || !customer?.address) {
       return res.status(400).json({ error: 'All customer shipping fields are required' });
@@ -113,13 +118,8 @@ app.post('/api/orders/create-razorpay-order', async (req, res) => {
     const shipping = afterDiscount >= 3999 ? 0 : 199;
     const total = afterDiscount + shipping;
 
-    const rzpOrder = await razorpay.orders.create({
-      amount: total * 100, // paise
-      currency: 'INR',
-      receipt: 'CLT-' + Date.now()
-    });
-
-    const orderNumber = 'CLT-' + Math.floor(100000 + Math.random() * 900000);
+    const txnid = 'VLR' + Date.now();
+    const orderNumber = 'VLR-' + Math.floor(100000 + Math.random() * 900000);
 
     const { data: orderRow, error: orderErr } = await supabaseAdmin
       .from('orders')
@@ -134,7 +134,7 @@ app.post('/api/orders/create-razorpay-order', async (req, res) => {
         shipping,
         total,
         promo_code: discount > 0 ? cleanPromo : null,
-        razorpay_order_id: rzpOrder.id,
+        razorpay_order_id: txnid,
         payment_status: 'pending'
       })
       .select()
@@ -146,50 +146,81 @@ app.post('/api/orders/create-razorpay-order', async (req, res) => {
     const { error: itemsErr } = await supabaseAdmin.from('order_items').insert(itemsToInsert);
     if (itemsErr) return res.status(500).json({ error: itemsErr.message });
 
+    const amountStr = Number(total).toFixed(2);
+    const productinfo = `VELORAA Order ${orderNumber}`;
+    const firstname = customer.name.trim().split(/\s+/)[0] || 'Customer';
+    const email = customer.email.trim();
+    const phone = customer.phone.trim();
+
+    const protocol = req.headers['x-forwarded-proto'] || req.protocol;
+    const host = req.get('host');
+    const origin = `${protocol}://${host}`;
+
+    const hashString = `${PAYU_KEY}|${txnid}|${amountStr}|${productinfo}|${firstname}|${email}|||||||||||${PAYU_SALT}`;
+    const hash = crypto.createHash('sha512').update(hashString).digest('hex');
+
     res.json({
-      orderId: orderRow.id,
-      orderNumber: orderRow.order_number,
-      razorpayOrderId: rzpOrder.id,
-      amount: rzpOrder.amount,
-      currency: rzpOrder.currency,
-      razorpayKeyId: process.env.RAZORPAY_KEY_ID
+      payuUrl: PAYU_BASE_URL,
+      params: {
+        key: PAYU_KEY,
+        txnid,
+        amount: amountStr,
+        productinfo,
+        firstname,
+        email,
+        phone,
+        surl: `${origin}/api/orders/payu-success`,
+        furl: `${origin}/api/orders/payu-failure`,
+        hash
+      }
     });
   } catch (err) {
-    res.status(500).json({ error: err.message || 'Failed to create order' });
+    res.status(500).json({ error: err.message || 'Failed to create PayU order' });
   }
 });
 
-// Public: Verify Razorpay Payment Signature
-app.post('/api/orders/verify-payment', async (req, res) => {
+// Public: PayU Success Callback (verifies SHA-512 reverse hash)
+app.post('/api/orders/payu-success', async (req, res) => {
   try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
-    const expectedSig = crypto
-      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
-      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-      .digest('hex');
+    const {
+      status,
+      txnid,
+      amount,
+      productinfo,
+      firstname,
+      email,
+      mihpayid,
+      hash
+    } = req.body;
 
-    if (expectedSig !== razorpay_signature) {
-      await supabaseAdmin
-        .from('orders')
-        .update({ payment_status: 'failed' })
-        .eq('razorpay_order_id', razorpay_order_id);
-      return res.status(400).json({ error: 'Invalid payment signature' });
+    const reverseString = `${PAYU_SALT}|${status}|||||||||||${email}|${firstname}|${productinfo}|${amount}|${txnid}|${PAYU_KEY}`;
+    const expectedHash = crypto.createHash('sha512').update(reverseString).digest('hex');
+
+    if (!hash || expectedHash !== hash || status !== 'success') {
+      if (txnid) {
+        await supabaseAdmin
+          .from('orders')
+          .update({ payment_status: 'failed' })
+          .eq('razorpay_order_id', txnid);
+      }
+      return res.redirect('/?order=failed');
     }
 
     const { data: order, error } = await supabaseAdmin
       .from('orders')
       .update({
         payment_status: 'paid',
-        razorpay_payment_id,
+        razorpay_payment_id: mihpayid || txnid,
         fulfillment_status: 'processing'
       })
-      .eq('razorpay_order_id', razorpay_order_id)
+      .eq('razorpay_order_id', txnid)
       .select('*, order_items(*)')
       .single();
 
-    if (error) return res.status(500).json({ error: error.message });
+    if (error || !order) {
+      return res.redirect('/?order=failed');
+    }
 
-    // Decrement stock for each purchased item
     for (const item of order.order_items || []) {
       const { data: prod } = await supabaseAdmin
         .from('products')
@@ -204,10 +235,24 @@ app.post('/api/orders/verify-payment', async (req, res) => {
       }
     }
 
-    res.json({ success: true, orderNumber: order.order_number });
+    res.redirect(`/?order=success&orderNumber=${encodeURIComponent(order.order_number)}`);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.redirect('/?order=failed');
   }
+});
+
+// Public: PayU Failure Callback
+app.post('/api/orders/payu-failure', async (req, res) => {
+  try {
+    const { txnid } = req.body || {};
+    if (txnid) {
+      await supabaseAdmin
+        .from('orders')
+        .update({ payment_status: 'failed' })
+        .eq('razorpay_order_id', txnid);
+    }
+  } catch (e) {}
+  res.redirect('/?order=failed');
 });
 
 // Admin: List All Products (including inactive)

@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VELORAA — Modern Heritage Clothing</title>
+  <title>VELORAA — Modern Clothing</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     body { background: #FAF7F2; color: #1E1B18; font-family: 'Inter', sans-serif; }
@@ -16,6 +15,9 @@
   <div class="bg-[#1E1B18] text-[#FAF7F2] text-xs tracking-wider py-2 px-4 text-center">
     COMPLIMENTARY SHIPPING OVER ₹3,999 &nbsp;|&nbsp; USE CODE <strong>VELORAA10</strong> FOR 10% OFF
   </div>
+
+  <!-- Order Status Banner -->
+  <div id="orderStatusBanner" class="hidden px-4 py-3 text-center text-sm font-medium"></div>
 
   <header class="sticky top-0 z-40 bg-[#FAF7F2]/90 backdrop-blur-md border-b border-[#E5DDD0]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -62,7 +64,7 @@
           <span id="cartTotal">₹0</span>
         </div>
         <button id="openCheckoutBtn" type="button" class="w-full py-3 rounded-full bg-[#1E1B18] text-[#FAF7F2] text-xs uppercase tracking-widest font-semibold">
-          Pay with Razorpay
+          Pay with PayU
         </button>
       </div>
     </div>
@@ -81,8 +83,8 @@
         <input id="chkPhone" required placeholder="Phone (+91...)" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0]" />
         <input id="chkAddress" required placeholder="Full Shipping Address" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0]" />
         <p id="checkoutError" class="hidden text-xs text-red-600"></p>
-        <button type="submit" class="w-full py-3 rounded-full bg-[#9E472A] text-white text-xs uppercase tracking-widest font-semibold">
-          Continue to Payment
+        <button id="payNowSubmitBtn" type="submit" class="w-full py-3 rounded-full bg-[#9E472A] text-white text-xs uppercase tracking-widest font-semibold">
+          Continue to PayU Payment
         </button>
       </form>
     </div>
@@ -92,6 +94,22 @@
     let products = [];
     let cart = [];
     let activeCat = 'All';
+
+    function checkOrderStatus() {
+      const params = new URLSearchParams(window.location.search);
+      const status = params.get('order');
+      const orderNum = params.get('orderNumber');
+      const banner = document.getElementById('orderStatusBanner');
+      if (status === 'success') {
+        banner.textContent = `Order confirmed! Thank you for shopping with VELORAA. Order ID: ${orderNum || ''}`;
+        banner.className = 'bg-emerald-100 text-emerald-900 px-4 py-3 text-center text-sm font-medium';
+        banner.classList.remove('hidden');
+      } else if (status === 'failed') {
+        banner.textContent = 'Payment could not be completed. Please try again.';
+        banner.className = 'bg-red-100 text-red-900 px-4 py-3 text-center text-sm font-medium';
+        banner.classList.remove('hidden');
+      }
+    }
 
     async function loadProducts() {
       const res = await fetch('/api/products');
@@ -189,54 +207,53 @@
     document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('checkoutError');
+      const submitBtn = document.getElementById('payNowSubmitBtn');
       errEl.classList.add('hidden');
-      const res = await fetch('/api/orders/create-razorpay-order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customer: {
-            name: document.getElementById('chkName').value,
-            email: document.getElementById('chkEmail').value,
-            phone: document.getElementById('chkPhone').value,
-            address: document.getElementById('chkAddress').value
-          },
-          items: cart,
-          promoCode: document.getElementById('promoInput').value
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        errEl.textContent = data.error || 'Could not initiate payment';
-        errEl.classList.remove('hidden');
-        return;
-      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Redirecting to PayU...';
 
-      const rzp = new Razorpay({
-        key: data.razorpayKeyId,
-        amount: data.amount,
-        currency: data.currency,
-        name: 'VELORAA',
-        description: 'Order ' + data.orderNumber,
-        order_id: data.razorpayOrderId,
-        handler: async function (response) {
-          const vRes = await fetch('/api/orders/verify-payment', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(response)
-          });
-          const vData = await vRes.json();
-          if (vData.success) {
-            cart = [];
-            renderCart();
-            loadProducts();
-            document.getElementById('checkoutModal').classList.add('hidden');
-            alert('Order confirmed: ' + vData.orderNumber);
-          }
+      try {
+        const res = await fetch('/api/orders/create-payu-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            customer: {
+              name: document.getElementById('chkName').value,
+              email: document.getElementById('chkEmail').value,
+              phone: document.getElementById('chkPhone').value,
+              address: document.getElementById('chkAddress').value
+            },
+            items: cart,
+            promoCode: document.getElementById('promoInput').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Could not initiate PayU payment');
         }
-      });
-      rzp.open();
+
+        // Submit hidden form to PayU Hosted Checkout
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = data.payuUrl;
+        Object.entries(data.params).forEach(([k, v]) => {
+          const inp = document.createElement('input');
+          inp.type = 'hidden';
+          inp.name = k;
+          inp.value = v;
+          form.appendChild(inp);
+        });
+        document.body.appendChild(form);
+        form.submit();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Continue to PayU Payment';
+      }
     });
 
+    checkOrderStatus();
     loadProducts();
   </script>
 </body>
