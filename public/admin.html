@@ -100,6 +100,28 @@
           + Add Product
         </button>
       </div>
+      <div class="bg-white rounded-2xl border border-[#E5DDD0] p-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h3 class="font-editorial text-xl font-semibold">Shipping Settings</h3>
+            <p class="text-xs text-[#6B6259]">Decide your shipping fee and free-shipping order limit (set Free Above to 0 to always charge shipping, or Shipping Fee to 0 for free shipping).</p>
+          </div>
+          <form id="shippingSettingsForm" class="flex flex-wrap items-end gap-3">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-[#6B6259] mb-1">Shipping Fee (₹)</label>
+              <input id="setShippingFee" type="number" min="0" required class="w-28 px-3 py-2 rounded-lg border border-[#E5DDD0] text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-[#6B6259] mb-1">Free Above (₹)</label>
+              <input id="setFreeThreshold" type="number" min="0" required class="w-32 px-3 py-2 rounded-lg border border-[#E5DDD0] text-sm" />
+            </div>
+            <button type="submit" class="px-4 py-2 rounded-full bg-[#1E1B18] text-white hover:bg-[#9E472A] text-xs uppercase tracking-wider font-semibold">
+              Save Shipping
+            </button>
+          </form>
+        </div>
+        <p id="shippingSaveMsg" class="hidden text-xs mt-2"></p>
+      </div>
       <div class="bg-white rounded-2xl border border-[#E5DDD0] overflow-x-auto">
         <table class="w-full text-left text-sm">
           <thead class="bg-[#F2ECE1] text-xs uppercase tracking-wider text-[#6B6259]">
@@ -178,9 +200,10 @@
     }
 
     async function loadData() {
-      const [ordersRes, productsRes] = await Promise.all([
+      const [ordersRes, productsRes, settingsRes] = await Promise.all([
         apiFetch('/api/admin/orders'),
-        apiFetch('/api/admin/products')
+        apiFetch('/api/admin/products'),
+        apiFetch('/api/admin/settings')
       ]);
       if (ordersRes.status === 401 || ordersRes.status === 403) {
         await sb.auth.signOut();
@@ -189,6 +212,11 @@
       }
       const orders = await ordersRes.json();
       const products = await productsRes.json();
+      if (settingsRes.ok) {
+        const st = await settingsRes.json();
+        document.getElementById('setShippingFee').value = st.shippingFee ?? 199;
+        document.getElementById('setFreeThreshold').value = st.freeShippingThreshold ?? 3999;
+      }
 
       const paidRev = orders.filter(o => o.payment_status === 'paid').reduce((s, o) => s + o.total, 0);
       document.getElementById('kpiRevenue').textContent = '₹' + paidRev.toLocaleString('en-IN');
@@ -215,7 +243,7 @@
         <tr>
           <td class="px-5 py-4 font-medium">${p.title}</td>
           <td class="px-5 py-4 text-[#6B6259]">${p.category}</td>
-          <td class="px-5 py-4">₹${p.price.toLocaleString('en-IN')}</td>
+          <td class="px-5 py-4"><div class="flex items-center gap-1"><span>₹</span><input type="number" min="1" value="${p.price}" data-price-id="${p.id}" class="price-input w-24 px-2 py-1 border border-[#E5DDD0] rounded-lg text-xs" /></div></td>
           <td class="px-5 py-4"><input type="number" min="0" value="${p.stock}" data-stock-id="${p.id}" class="stock-input w-20 px-2 py-1 border border-[#E5DDD0] rounded-lg text-xs" /></td>
           <td class="px-5 py-4"><button type="button" data-del-prod="${p.id}" class="text-xs text-red-600 hover:underline">Delete</button></td>
         </tr>
@@ -266,12 +294,38 @@
     });
 
     document.getElementById('productsTableBody').addEventListener('change', async (e) => {
-      const inp = e.target.closest('.stock-input');
-      if (!inp) return;
-      await apiFetch('/api/admin/products/' + inp.dataset.stockId, {
+      const stockInp = e.target.closest('.stock-input');
+      if (stockInp) {
+        await apiFetch('/api/admin/products/' + stockInp.dataset.stockId, {
+          method: 'PATCH',
+          body: JSON.stringify({ stock: Number(stockInp.value) })
+        });
+        return;
+      }
+      const priceInp = e.target.closest('.price-input');
+      if (priceInp) {
+        await apiFetch('/api/admin/products/' + priceInp.dataset.priceId, {
+          method: 'PATCH',
+          body: JSON.stringify({ price: Math.max(1, Number(priceInp.value)) })
+        });
+      }
+    });
+
+    document.getElementById('shippingSettingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('shippingSaveMsg');
+      msg.classList.add('hidden');
+      const res = await apiFetch('/api/admin/settings', {
         method: 'PATCH',
-        body: JSON.stringify({ stock: Number(inp.value) })
+        body: JSON.stringify({
+          shippingFee: Number(document.getElementById('setShippingFee').value),
+          freeShippingThreshold: Number(document.getElementById('setFreeThreshold').value)
+        })
       });
+      const data = await res.json();
+      msg.textContent = data.warning ? data.warning : 'Shipping settings saved!';
+      msg.className = data.warning ? 'text-xs mt-2 text-amber-700' : 'text-xs mt-2 text-emerald-700';
+      msg.classList.remove('hidden');
     });
 
     document.getElementById('productsTableBody').addEventListener('click', async (e) => {

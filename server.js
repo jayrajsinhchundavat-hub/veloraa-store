@@ -49,12 +49,69 @@ async function requireAdmin(req, res, next) {
   }
 }
 
+
+// In-memory fallback for store settings (used if store_settings table isn't created yet)
+let memorySettings = {
+  shippingFee: Math.max(0, Number(process.env.SHIPPING_FEE ?? 199)),
+  freeShippingThreshold: Math.max(0, Number(process.env.FREE_SHIPPING_THRESHOLD ?? 3999))
+};
+
+async function getStoreSettings() {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('store_settings')
+      .select('shipping_fee, free_shipping_threshold')
+      .eq('id', 'default')
+      .single();
+    if (!error && data) {
+      memorySettings = {
+        shippingFee: Number(data.shipping_fee),
+        freeShippingThreshold: Number(data.free_shipping_threshold)
+      };
+      return memorySettings;
+    }
+  } catch (e) {}
+  return memorySettings;
+}
+
 // Public Config for Frontend (safe keys only)
 app.get('/api/config', (req, res) => {
   res.json({
     supabaseUrl: process.env.SUPABASE_URL,
     supabaseAnonKey: process.env.SUPABASE_ANON_KEY
   });
+});
+
+// Customer: List Logged-in Customer's Orders by verified Supabase email
+app.get('/api/my-orders', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+    if (!token) return res.status(401).json({ error: 'Please sign in to view your orders' });
+
+    const { data: userData, error: authErr } = await supabaseAdmin.auth.getUser(token);
+    if (authErr || !userData?.user?.email) {
+      return res.status(401).json({ error: 'Invalid or expired session' });
+    }
+
+    const { data: orders, error } = await supabaseAdmin
+      .from('orders')
+      .select('order_number, total, payment_status, fulfillment_status, created_at, order_items(product_title, size, quantity, unit_price)')
+      .ilike('customer_email', userData.user.email)
+      .order('created_at', { ascending: false });
+
+    if (error) return res.status(500).json({ error: error.message });
+    res.json(orders || []);
+  } catch (err) {
+    res.status(500).json({ error: 'Could not fetch orders' });
+  }
+});
+
+
+// Public: Store Settings (Shipping Fee & Free Shipping Threshold)
+app.get('/api/settings', async (req, res) => {
+  const settings = await getStoreSettings();
+  res.json(settings);
 });
 
 // Public: List Active Products
@@ -115,7 +172,9 @@ app.post('/api/orders/create-payu-order', async (req, res) => {
     const cleanPromo = (promoCode || '').trim().toUpperCase();
     const discount = cleanPromo === 'VELORAA10' ? Math.round(subtotal * 0.1) : 0;
     const afterDiscount = subtotal - discount;
-    const shipping = afterDiscount >= 3999 ? 0 : 199;
+    const { shippingFee, freeShippingThreshold } = await getStoreSettings();
+    const isFree = shippingFee === 0 || (freeShippingThreshold > 0 && afterDiscount >= freeShippingThreshold);
+    const shipping = isFree ? 0 : shippingFee;
     const total = afterDiscount + shipping;
 
     const txnid = 'VLR' + Date.now();
@@ -331,6 +390,37 @@ app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
     .single();
   if (error) return res.status(400).json({ error: error.message });
   res.json(data);
+});
+
+
+// Admin: Get & Update Store Settings (Shipping)
+app.get('/api/admin/settings', requireAdmin, async (req, res) => {
+  const settings = await getStoreSettings();
+  res.json(settings);
+});
+
+app.patch('/api/admin/settings', requireAdmin, async (req, res) => {
+  const shippingFee = Math.max(0, parseInt(req.body.shippingFee, 10) || 0);
+  const freeShippingThreshold = Math.max(0, parseInt(req.body.freeShippingThreshold, 10) || 0);
+  memorySettings = { shippingFee, freeShippingThreshold };
+
+  const { error } = await supabaseAdmin
+    .from('store_settings')
+    .upsert({
+      id: 'default',
+      shipping_fee: shippingFee,
+      free_shipping_threshold: freeShippingThreshold,
+      updated_at: new Date().toISOString()
+    });
+
+  if (error) {
+    return res.json({
+      ...memorySettings,
+      persisted: false,
+      warning: 'Applied immediately in memory. Run store_settings SQL in Supabase so it persists across server restarts.'
+    });
+  }
+  res.json({ ...memorySettings, persisted: true });
 });
 
 app.listen(PORT, () => {
