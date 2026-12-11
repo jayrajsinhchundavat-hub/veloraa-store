@@ -76,7 +76,17 @@
     </div>
 
     <!-- Orders Panel -->
-    <section id="ordersPanel" class="bg-white rounded-2xl border border-[#E5DDD0] overflow-x-auto">
+    <section id="ordersPanel" class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2" id="orderFilterBar">
+          <button type="button" data-pay-filter="all" class="pay-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#1E1B18] text-[#FAF7F2]">All (0)</button>
+          <button type="button" data-pay-filter="paid" class="pay-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Success (0)</button>
+          <button type="button" data-pay-filter="pending" class="pay-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Pending (0)</button>
+          <button type="button" data-pay-filter="failed" class="pay-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">Failed (0)</button>
+        </div>
+        <input id="orderSearchInput" type="text" placeholder="Search order ID, name, email..." class="px-3.5 py-1.5 rounded-full border border-[#E5DDD0] bg-white text-xs w-full sm:w-64" />
+      </div>
+      <div class="bg-white rounded-2xl border border-[#E5DDD0] overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead class="bg-[#F2ECE1] text-xs uppercase tracking-wider text-[#6B6259]">
           <tr>
@@ -90,6 +100,7 @@
         </thead>
         <tbody id="ordersTableBody" class="divide-y divide-[#E5DDD0]"></tbody>
       </table>
+      </div>
     </section>
 
     <!-- Products Panel -->
@@ -170,6 +181,8 @@
   <script>
     let sb = null;
     let accessToken = null;
+    let allOrders = [];
+    let activePayFilter = 'all';
 
     async function init() {
       const cfg = await fetch('/api/config').then(r => r.json());
@@ -224,20 +237,9 @@
       document.getElementById('kpiProducts').textContent = products.filter(p => p.active).length;
       document.getElementById('kpiLowStock').textContent = products.filter(p => p.stock < 5).length;
 
-      document.getElementById('ordersTableBody').innerHTML = orders.map(o => `
-        <tr>
-          <td class="px-5 py-4 font-medium">${o.order_number}<div class="text-xs text-[#6B6259]">${new Date(o.created_at).toLocaleDateString('en-IN')}</div></td>
-          <td class="px-5 py-4">${o.customer_name}<div class="text-xs text-[#6B6259]">${o.customer_email}</div></td>
-          <td class="px-5 py-4 text-xs">${(o.order_items || []).map(i => `${i.product_title} (${i.size}) x${i.quantity}`).join('<br>')}</td>
-          <td class="px-5 py-4 font-semibold">₹${o.total.toLocaleString('en-IN')}</td>
-          <td class="px-5 py-4"><span class="px-2.5 py-1 rounded-full text-xs font-medium ${o.payment_status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${o.payment_status}</span></td>
-          <td class="px-5 py-4">
-            <select data-order-id="${o.id}" class="order-status-select px-2.5 py-1.5 rounded-lg border border-[#E5DDD0] text-xs">
-              ${['unfulfilled', 'processing', 'shipped', 'delivered', 'cancelled'].map(st => `<option value="${st}" ${o.fulfillment_status === st ? 'selected' : ''}>${st}</option>`).join('')}
-            </select>
-          </td>
-        </tr>
-      `).join('') || '<tr><td colspan="6" class="px-5 py-8 text-center text-[#6B6259]">No orders yet.</td></tr>';
+      allOrders = orders;
+      updateFilterCounts();
+      renderOrders();
 
       document.getElementById('productsTableBody').innerHTML = products.map(p => `
         <tr>
@@ -249,6 +251,67 @@
         </tr>
       `).join('');
     }
+
+
+    function updateFilterCounts() {
+      const counts = {
+        all: allOrders.length,
+        paid: allOrders.filter(o => o.payment_status === 'paid').length,
+        pending: allOrders.filter(o => o.payment_status === 'pending').length,
+        failed: allOrders.filter(o => o.payment_status === 'failed').length
+      };
+      const labels = { all: 'All', paid: 'Success', pending: 'Pending', failed: 'Failed' };
+      document.querySelectorAll('.pay-filter-btn').forEach(btn => {
+        const key = btn.dataset.payFilter;
+        btn.textContent = `${labels[key]} (${counts[key]})`;
+        const isActive = activePayFilter === key;
+        btn.classList.toggle('ring-2', isActive);
+        btn.classList.toggle('ring-[#1E1B18]', isActive);
+      });
+    }
+
+    function renderOrders() {
+      const q = (document.getElementById('orderSearchInput').value || '').trim().toLowerCase();
+      const filtered = allOrders.filter(o => {
+        const matchPay = activePayFilter === 'all' || o.payment_status === activePayFilter;
+        const matchSearch = !q ||
+          (o.order_number || '').toLowerCase().includes(q) ||
+          (o.customer_name || '').toLowerCase().includes(q) ||
+          (o.customer_email || '').toLowerCase().includes(q);
+        return matchPay && matchSearch;
+      });
+
+      const badgeClass = (st) => {
+        if (st === 'paid') return 'bg-emerald-100 text-emerald-800';
+        if (st === 'failed') return 'bg-red-100 text-red-800';
+        return 'bg-amber-100 text-amber-800';
+      };
+
+      document.getElementById('ordersTableBody').innerHTML = filtered.map(o => `
+        <tr>
+          <td class="px-5 py-4 font-medium">${o.order_number}<div class="text-xs text-[#6B6259]">${new Date(o.created_at).toLocaleDateString('en-IN')}</div></td>
+          <td class="px-5 py-4">${o.customer_name}<div class="text-xs text-[#6B6259]">${o.customer_email}</div></td>
+          <td class="px-5 py-4 text-xs">${(o.order_items || []).map(i => `${i.product_title} (${i.size}) x${i.quantity}`).join('<br>')}</td>
+          <td class="px-5 py-4 font-semibold">₹${o.total.toLocaleString('en-IN')}</td>
+          <td class="px-5 py-4"><span class="px-2.5 py-1 rounded-full text-xs font-medium ${badgeClass(o.payment_status)}">${o.payment_status === 'paid' ? 'success' : o.payment_status}</span></td>
+          <td class="px-5 py-4">
+            <select data-order-id="${o.id}" class="order-status-select px-2.5 py-1.5 rounded-lg border border-[#E5DDD0] text-xs">
+              ${['unfulfilled', 'processing', 'shipped', 'delivered', 'cancelled'].map(st => `<option value="${st}" ${o.fulfillment_status === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="px-5 py-8 text-center text-[#6B6259]">No matching orders found.</td></tr>';
+    }
+
+    document.getElementById('orderFilterBar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.pay-filter-btn');
+      if (!btn) return;
+      activePayFilter = btn.dataset.payFilter;
+      updateFilterCounts();
+      renderOrders();
+    });
+
+    document.getElementById('orderSearchInput').addEventListener('input', renderOrders);
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
