@@ -96,7 +96,7 @@ app.get('/api/my-orders', async (req, res) => {
 
     const { data: orders, error } = await supabaseAdmin
       .from('orders')
-      .select('order_number, total, payment_status, fulfillment_status, created_at, order_items(product_title, size, quantity, unit_price)')
+      .select('order_number, customer_name, customer_email, customer_phone, shipping_address, subtotal, discount, shipping, total, promo_code, payment_status, fulfillment_status, created_at, order_items(product_title, size, quantity, unit_price)')
       .ilike('customer_email', userData.user.email)
       .order('created_at', { ascending: false });
 
@@ -107,6 +107,25 @@ app.get('/api/my-orders', async (req, res) => {
   }
 });
 
+
+
+// Public: Fetch Receipt / Bill by Order Number
+app.get('/api/orders/receipt/:orderNumber', async (req, res) => {
+  try {
+    const { data: order, error } = await supabaseAdmin
+      .from('orders')
+      .select('order_number, customer_name, customer_email, customer_phone, shipping_address, subtotal, discount, shipping, total, promo_code, payment_status, fulfillment_status, razorpay_payment_id, created_at, order_items(product_title, size, quantity, unit_price)')
+      .eq('order_number', req.params.orderNumber)
+      .single();
+
+    if (error || !order) {
+      return res.status(404).json({ error: 'Invoice not found' });
+    }
+    res.json(order);
+  } catch (err) {
+    res.status(500).json({ error: 'Could not load invoice' });
+  }
+});
 
 // Public: Store Settings (Shipping Fee & Free Shipping Threshold)
 app.get('/api/settings', async (req, res) => {

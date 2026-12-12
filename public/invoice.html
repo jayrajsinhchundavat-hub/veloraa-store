@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NAYRAV — Order Invoice</title>
+  <link rel="icon" href="/logo.png" type="image/png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body { background: #FAF7F2; color: #1E1B18; font-family: 'Inter', sans-serif; }
+    .font-editorial { font-family: 'Cormorant Garamond', Georgia, serif; }
+    @media print {
+      body { background: #FFFFFF !important; }
+      .no-print { display: none !important; }
+      .invoice-card { border: none !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen py-8 px-4">
+  <div class="no-print max-w-2xl mx-auto mb-4 flex justify-between items-center">
+    <a href="/" class="text-xs text-[#6B6259] hover:text-[#141210] hover:underline">&larr; Back to Store</a>
+    <button onclick="window.print()" type="button" class="px-5 py-2.5 rounded-full bg-[#141210] text-[#FAF7F2] hover:bg-[#9E472A] text-xs uppercase tracking-widest font-semibold">
+      Print / Save PDF Bill
+    </button>
+  </div>
+
+  <div id="invoiceBox" class="invoice-card max-w-2xl mx-auto bg-white rounded-2xl border border-[#E5DDD0] p-8 shadow-sm">
+    <p class="text-sm text-[#6B6259]">Loading invoice...</p>
+  </div>
+
+  <script>
+    async function loadInvoice() {
+      const params = new URLSearchParams(window.location.search);
+      const orderNum = params.get('orderNumber');
+      const box = document.getElementById('invoiceBox');
+      if (!orderNum) {
+        box.innerHTML = '<p class="text-sm text-red-600">Order number missing.</p>';
+        return;
+      }
+
+      const res = await fetch('/api/orders/receipt/' + encodeURIComponent(orderNum));
+      const o = await res.json();
+      if (!res.ok) {
+        box.innerHTML = `<p class="text-sm text-red-600">${o.error || 'Invoice not found.'}</p>`;
+        return;
+      }
+
+      const itemsRows = (o.order_items || []).map(i => `
+        <tr class="border-b border-[#E5DDD0]">
+          <td class="py-3 font-medium">${i.product_title}</td>
+          <td class="py-3 text-[#6B6259]">${i.size || 'M'}</td>
+          <td class="py-3 text-center">${i.quantity}</td>
+          <td class="py-3 text-right">₹${Number(i.unit_price).toLocaleString('en-IN')}</td>
+          <td class="py-3 text-right font-medium">₹${(Number(i.unit_price) * Number(i.quantity)).toLocaleString('en-IN')}</td>
+        </tr>
+      `).join('');
+
+      box.innerHTML = `
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b border-[#E5DDD0]">
+          <div class="flex items-center gap-3">
+            <img src="/logo.png" alt="NAYRAV" class="w-12 h-12 rounded-xl object-cover border border-[#E5DDD0]" />
+            <div>
+              <h1 class="font-editorial text-3xl tracking-[0.2em] font-semibold">NAYRAV</h1>
+              <p class="text-[11px] uppercase tracking-widest text-[#6B6259]">Modern Luxury Clothing • EST. 2026</p>
+            </div>
+          </div>
+          <div class="sm:text-right">
+            <p class="text-xs uppercase tracking-widest text-[#9E472A] font-semibold">Order Invoice</p>
+            <p class="text-lg font-semibold mt-0.5">${o.order_number}</p>
+            <p class="text-xs text-[#6B6259]">${new Date(o.created_at).toLocaleString('en-IN')}</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 py-6 border-b border-[#E5DDD0] text-sm">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-[#6B6259] font-semibold mb-1">Billed &amp; Shipped To</p>
+            <p class="font-semibold">${o.customer_name}</p>
+            <p class="text-xs text-[#6B6259] mt-0.5">${o.customer_phone || ''}</p>
+            <p class="text-xs text-[#6B6259]">${o.customer_email || ''}</p>
+            <p class="text-xs text-[#4A433C] mt-1">${o.shipping_address || ''}</p>
+          </div>
+          <div class="sm:text-right space-y-1 text-xs">
+            <p class="text-[11px] uppercase tracking-wider text-[#6B6259] font-semibold mb-1">Payment Details</p>
+            <p>Status: <strong class="${o.payment_status === 'paid' ? 'text-emerald-700' : 'text-amber-700'} uppercase">${o.payment_status}</strong></p>
+            <p>Method: <strong>PayU Online</strong></p>
+            ${o.razorpay_payment_id ? `<p>Transaction ID: <strong>${o.razorpay_payment_id}</strong></p>` : ''}
+          </div>
+        </div>
+
+        <table class="w-full text-left text-sm my-6">
+          <thead>
+            <tr class="border-b border-[#141210] text-[11px] uppercase tracking-wider text-[#6B6259]">
+              <th class="py-2">Item</th>
+              <th class="py-2">Size</th>
+              <th class="py-2 text-center">Qty</th>
+              <th class="py-2 text-right">Price</th>
+              <th class="py-2 text-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody>${itemsRows}</tbody>
+        </table>
+
+        <div class="max-w-xs ml-auto space-y-2 text-sm pt-2">
+          <div class="flex justify-between text-[#6B6259]">
+            <span>Subtotal</span>
+            <span>₹${Number(o.subtotal).toLocaleString('en-IN')}</span>
+          </div>
+          ${o.discount > 0 ? `
+          <div class="flex justify-between text-emerald-700">
+            <span>Discount (${o.promo_code || 'PROMO'})</span>
+            <span>-₹${Number(o.discount).toLocaleString('en-IN')}</span>
+          </div>` : ''}
+          <div class="flex justify-between text-[#6B6259]">
+            <span>Shipping</span>
+            <span>${Number(o.shipping) === 0 ? 'Free' : '₹' + Number(o.shipping).toLocaleString('en-IN')}</span>
+          </div>
+          <div class="flex justify-between font-semibold text-base pt-2 border-t border-[#141210]">
+            <span>Grand Total</span>
+            <span>₹${Number(o.total).toLocaleString('en-IN')}</span>
+          </div>
+        </div>
+
+        <p class="text-center text-xs text-[#8D847B] mt-10 pt-6 border-t border-[#E5DDD0]">
+          Thank you for shopping with NAYRAV. This is a computer-generated order invoice.
+        </p>
+      `;
+    }
+    loadInvoice();
+  </script>
+</body>
+</html>
