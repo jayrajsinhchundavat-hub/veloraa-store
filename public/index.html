@@ -3,68 +3,143 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VELORAA — Modern Clothing</title>
+  <title>NAYRAV — Modern Luxury Clothing</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     body { background: #FAF7F2; color: #1E1B18; font-family: 'Inter', sans-serif; }
     .font-editorial { font-family: 'Cormorant Garamond', Georgia, serif; }
   </style>
 </head>
-<body class="antialiased">
-  <div class="bg-[#1E1B18] text-[#FAF7F2] text-xs tracking-wider py-2 px-4 text-center">
-    COMPLIMENTARY SHIPPING OVER ₹3,999 &nbsp;|&nbsp; USE CODE <strong>VELORAA10</strong> FOR 10% OFF
+<body class="antialiased flex flex-col min-h-screen">
+  <div id="topPromoBar" class="bg-[#141210] text-[#FAF7F2] text-[11px] sm:text-xs tracking-[0.14em] uppercase py-2.5 px-4 text-center">
+    COMPLIMENTARY SHIPPING OVER ₹3,999 &nbsp;|&nbsp; USE CODE <strong class="text-[#E2C285]">NAYRAV10</strong> FOR 10% OFF
   </div>
 
   <!-- Order Status Banner -->
   <div id="orderStatusBanner" class="hidden px-4 py-3 text-center text-sm font-medium"></div>
 
-  <header class="sticky top-0 z-40 bg-[#FAF7F2]/90 backdrop-blur-md border-b border-[#E5DDD0]">
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 bg-[#FAF7F2]/95 backdrop-blur-md border-b border-[#E5DDD0]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <nav class="hidden md:flex gap-7 text-xs uppercase tracking-[0.16em] font-medium">
-        <a href="#shop" class="hover:text-[#9E472A]">Collections</a>
+      <nav class="hidden md:flex gap-6 text-xs uppercase tracking-[0.16em] font-medium text-[#4A433C]">
+        <a href="#shop" class="hover:text-[#9E472A] transition-colors">Collections</a>
+        <a href="#craft" class="hover:text-[#9E472A] transition-colors">Our Craft</a>
       </nav>
-      <a href="#shop" class="font-editorial text-2xl sm:text-3xl font-semibold tracking-[0.22em] uppercase">VELORAA</a>
+      <a href="#shop" class="font-editorial text-2xl sm:text-3xl font-semibold tracking-[0.25em] uppercase text-[#141210]">NAYRAV</a>
       <div class="flex items-center gap-2.5">
-        <button id="accountOpenBtn" type="button" class="px-3.5 py-1.5 rounded-full border border-[#E5DDD0] bg-[#FAF7F2] hover:border-[#1E1B18] text-xs font-medium">
+        <button id="accountOpenBtn" type="button" class="px-3.5 py-1.5 rounded-full border border-[#D8CEC0] bg-white hover:border-[#141210] text-xs font-medium transition-colors">
           Account
         </button>
-        <button id="cartOpenBtn" type="button" class="px-4 py-1.5 rounded-full bg-[#1E1B18] text-[#FAF7F2] text-xs font-medium">
+        <button id="cartOpenBtn" type="button" class="px-4 py-1.5 rounded-full bg-[#141210] hover:bg-[#9E472A] text-[#FAF7F2] text-xs font-medium transition-colors">
           Bag (<span id="cartBadge">0</span>)
         </button>
       </div>
     </div>
   </header>
 
-  <section id="shop" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+  <!-- Premium Hero Section -->
+  <section class="bg-[#141210] text-[#FAF7F2] relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 flex flex-col md:flex-row items-start md:items-end justify-between gap-8">
+      <div class="max-w-2xl space-y-4">
+        <p class="text-[11px] uppercase tracking-[0.28em] text-[#E2C285] font-semibold">Signature Edition • India</p>
+        <h1 class="font-editorial text-4xl sm:text-6xl font-semibold leading-[1.08] tracking-tight">
+          Tailored Silhouettes for <span class="italic font-medium text-[#E2C285]">Everyday Luxury</span>
+        </h1>
+        <p class="text-sm sm:text-base text-[#C8BFB4] max-w-xl leading-relaxed">
+          Hand-finished fabrics, modern cuts, and effortless comfort — designed for Men's &amp; Women's wardrobes with pan-India express delivery.
+        </p>
+        <div class="pt-2 flex flex-wrap gap-3">
+          <a href="#shop" class="px-6 py-3 rounded-full bg-[#FAF7F2] text-[#141210] hover:bg-[#E2C285] text-xs uppercase tracking-[0.18em] font-semibold transition-colors">
+            Shop Collection
+          </a>
+          <button id="heroTrackBtn" type="button" class="px-6 py-3 rounded-full border border-[#FAF7F2]/30 text-[#FAF7F2] hover:border-[#E2C285] hover:text-[#E2C285] text-xs uppercase tracking-[0.18em] font-semibold transition-colors">
+            Track My Order
+          </button>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-4 sm:gap-6 border-t md:border-t-0 md:border-l border-[#FAF7F2]/15 pt-6 md:pt-0 md:pl-8 text-xs w-full md:w-auto">
+        <div>
+          <p class="text-[#E2C285] font-semibold uppercase tracking-wider mb-1">Pan-India</p>
+          <p class="text-[#C8BFB4]">Express Courier &amp; Live Tracking</p>
+        </div>
+        <div>
+          <p class="text-[#E2C285] font-semibold uppercase tracking-wider mb-1">100% Secure</p>
+          <p class="text-[#C8BFB4]">UPI, Cards &amp; NetBanking via PayU</p>
+        </div>
+        <div>
+          <p class="text-[#E2C285] font-semibold uppercase tracking-wider mb-1">Curated Fit</p>
+          <p class="text-[#C8BFB4]">Small-Batch Premium Fabrics</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Shop Section -->
+  <main id="shop" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-10">
       <div>
         <p class="text-xs uppercase tracking-[0.22em] text-[#9E472A] font-semibold mb-1">Live Catalog</p>
-        <h1 class="font-editorial text-4xl sm:text-5xl font-semibold">Curated Pieces</h1>
+        <h2 class="font-editorial text-3xl sm:text-5xl font-semibold">Curated Pieces</h2>
       </div>
       <div id="categoryTabs" class="flex flex-wrap gap-2">
-        <button type="button" data-cat="All" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#1E1B18] text-[#FAF7F2]">All</button>
-        <button type="button" data-cat="Shirts" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#F2ECE1]">Shirts</button>
-        <button type="button" data-cat="Co-ords" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#F2ECE1]">Co-ords</button>
-        <button type="button" data-cat="Outerwear" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#F2ECE1]">Outerwear</button>
-        <button type="button" data-cat="Dresses" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#F2ECE1]">Dresses</button>
+        <button type="button" data-cat="All" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#141210] text-[#FAF7F2] transition-colors">All</button>
+        <button type="button" data-cat="Men's Wear" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#EFE8DC] hover:bg-[#E5DDD0] transition-colors">Men's Wear</button>
+        <button type="button" data-cat="Women's Wear" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#EFE8DC] hover:bg-[#E5DDD0] transition-colors">Women's Wear</button>
+        <button type="button" data-cat="Shirts" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#EFE8DC] hover:bg-[#E5DDD0] transition-colors">Shirts</button>
+        <button type="button" data-cat="Co-ords" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#EFE8DC] hover:bg-[#E5DDD0] transition-colors">Co-ords</button>
+        <button type="button" data-cat="Outerwear" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#EFE8DC] hover:bg-[#E5DDD0] transition-colors">Outerwear</button>
+        <button type="button" data-cat="Dresses" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#EFE8DC] hover:bg-[#E5DDD0] transition-colors">Dresses</button>
+        <button type="button" data-cat="Accessories" class="cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#EFE8DC] hover:bg-[#E5DDD0] transition-colors">Accessories</button>
       </div>
     </div>
 
-    <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+    <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7"></div>
+  </main>
+
+  <!-- Luxury Craft Strip -->
+  <section id="craft" class="border-t border-[#E5DDD0] bg-[#F2ECE1]/60 py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
+      <div>
+        <p class="text-xs uppercase tracking-[0.2em] text-[#9E472A] font-semibold mb-1">01 / Fabric First</p>
+        <h3 class="font-editorial text-2xl font-semibold mb-1.5">Breathable Natural Weaves</h3>
+        <p class="text-xs text-[#5E564E] leading-relaxed">Every garment is crafted in small batches with attention to drape, stitching, and all-day comfort.</p>
+      </div>
+      <div>
+        <p class="text-xs uppercase tracking-[0.2em] text-[#9E472A] font-semibold mb-1">02 / Live Tracking</p>
+        <h3 class="font-editorial text-2xl font-semibold mb-1.5">Doorstep Order Updates</h3>
+        <p class="text-xs text-[#5E564E] leading-relaxed">Sign in to your Account anytime to track every stage — from Packed and Picked Up to Out for Delivery.</p>
+      </div>
+      <div>
+        <p class="text-xs uppercase tracking-[0.2em] text-[#9E472A] font-semibold mb-1">03 / Direct Checkout</p>
+        <h3 class="font-editorial text-2xl font-semibold mb-1.5">100% Protected Payments</h3>
+        <p class="text-xs text-[#5E564E] leading-relaxed">Instant UPI, Credit/Debit Cards, and NetBanking powered by PayU India with encrypted order verification.</p>
+      </div>
+    </div>
   </section>
+
+  <!-- Footer -->
+  <footer class="bg-[#141210] text-[#C8BFB4] py-10 px-4">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div class="text-center sm:text-left">
+        <p class="font-editorial text-2xl tracking-[0.25em] text-[#FAF7F2]">NAYRAV</p>
+        <p class="mt-1 text-[#8D847B]">Modern Luxury Clothing • Crafted in India</p>
+      </div>
+      <p class="text-[#8D847B]">Use code <strong class="text-[#E2C285]">NAYRAV10</strong> for 10% off your order</p>
+    </div>
+  </footer>
 
   <!-- Cart Drawer -->
   <div id="cartDrawer" class="hidden fixed inset-0 z-50 bg-black/50 flex justify-end">
     <div class="bg-[#FAF7F2] w-full max-w-md h-full flex flex-col p-6 border-l border-[#E5DDD0]">
       <div class="flex justify-between items-center pb-4 border-b border-[#E5DDD0]">
         <h2 class="font-editorial text-2xl font-semibold">Your Bag</h2>
-        <button id="closeCartBtn" type="button" class="text-xs text-[#6B6259]">Close</button>
+        <button id="closeCartBtn" type="button" class="text-xs text-[#6B6259] hover:text-[#141210]">Close</button>
       </div>
       <div id="cartItems" class="flex-1 overflow-y-auto py-4 space-y-4"></div>
       <div class="border-t border-[#E5DDD0] pt-4 space-y-3">
-        <input id="promoInput" type="text" placeholder="Promo code (VELORAA10)" class="w-full px-3.5 py-2 rounded-lg border border-[#E5DDD0] text-xs" />
+        <input id="promoInput" type="text" placeholder="Promo code (NAYRAV10)" class="w-full px-3.5 py-2 rounded-lg border border-[#E5DDD0] bg-white text-xs" />
         <div class="space-y-1 text-xs text-[#6B6259]">
           <div class="flex justify-between"><span>Subtotal</span><span id="cartSubtotal">₹0</span></div>
           <div class="flex justify-between"><span>Shipping</span><span id="cartShipping">Free</span></div>
@@ -73,7 +148,7 @@
           <span>Total</span>
           <span id="cartTotal">₹0</span>
         </div>
-        <button id="openCheckoutBtn" type="button" class="w-full py-3 rounded-full bg-[#1E1B18] text-[#FAF7F2] text-xs uppercase tracking-widest font-semibold">
+        <button id="openCheckoutBtn" type="button" class="w-full py-3 rounded-full bg-[#141210] hover:bg-[#9E472A] text-[#FAF7F2] text-xs uppercase tracking-widest font-semibold transition-colors">
           Pay with PayU
         </button>
       </div>
@@ -88,12 +163,12 @@
         <button id="closeCheckoutBtn" type="button" class="text-xs text-[#6B6259]">Close</button>
       </div>
       <form id="checkoutForm" class="space-y-3 text-sm">
-        <input id="chkName" required placeholder="Full Name" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0]" />
-        <input id="chkEmail" type="email" required placeholder="Email" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0]" />
-        <input id="chkPhone" required placeholder="Phone (+91...)" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0]" />
-        <input id="chkAddress" required placeholder="Full Shipping Address" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0]" />
+        <input id="chkName" required placeholder="Full Name" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0] bg-white" />
+        <input id="chkEmail" type="email" required placeholder="Email (same email to track order)" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0] bg-white" />
+        <input id="chkPhone" required placeholder="Phone (+91...)" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0] bg-white" />
+        <input id="chkAddress" required placeholder="Full Shipping Address & Pincode" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0] bg-white" />
         <p id="checkoutError" class="hidden text-xs text-red-600"></p>
-        <button id="payNowSubmitBtn" type="submit" class="w-full py-3 rounded-full bg-[#9E472A] text-white text-xs uppercase tracking-widest font-semibold">
+        <button id="payNowSubmitBtn" type="submit" class="w-full py-3 rounded-full bg-[#9E472A] hover:bg-[#141210] text-white text-xs uppercase tracking-widest font-semibold transition-colors">
           Continue to PayU Payment
         </button>
       </form>
@@ -104,21 +179,22 @@
   <div id="accountModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
     <div class="bg-[#FAF7F2] rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 border border-[#E5DDD0]">
       <div class="flex justify-between items-center mb-4 pb-3 border-b border-[#E5DDD0]">
-        <h3 class="font-editorial text-2xl font-semibold">Customer Account</h3>
+        <h3 class="font-editorial text-2xl font-semibold">Customer Account &amp; Tracking</h3>
         <button id="closeAccountBtn" type="button" class="text-xs text-[#6B6259]">Close</button>
       </div>
 
       <!-- Auth Form -->
       <div id="custAuthView" class="space-y-4">
+        <p class="text-xs text-[#6B6259]">Sign in with the email you used at checkout to track pickup, shipping &amp; delivery updates.</p>
         <div class="flex gap-2">
-          <button type="button" id="tabSignIn" class="flex-1 py-2 rounded-full text-xs font-semibold bg-[#1E1B18] text-[#FAF7F2]">Sign In</button>
-          <button type="button" id="tabSignUp" class="flex-1 py-2 rounded-full text-xs font-semibold bg-[#F2ECE1] text-[#1E1B18]">Create Account</button>
+          <button type="button" id="tabSignIn" class="flex-1 py-2 rounded-full text-xs font-semibold bg-[#141210] text-[#FAF7F2]">Sign In</button>
+          <button type="button" id="tabSignUp" class="flex-1 py-2 rounded-full text-xs font-semibold bg-[#EFE8DC] text-[#141210]">Create Account</button>
         </div>
         <form id="custAuthForm" class="space-y-3 text-sm">
-          <input id="custEmail" type="email" required placeholder="Email address" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0]" />
-          <input id="custPassword" type="password" required minlength="6" placeholder="Password (min 6 characters)" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0]" />
+          <input id="custEmail" type="email" required placeholder="Email address" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0] bg-white" />
+          <input id="custPassword" type="password" required minlength="6" placeholder="Password (min 6 characters)" class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0] bg-white" />
           <p id="custAuthMsg" class="hidden text-xs"></p>
-          <button id="custAuthSubmit" type="submit" class="w-full py-3 rounded-full bg-[#1E1B18] text-[#FAF7F2] text-xs uppercase tracking-widest font-semibold">
+          <button id="custAuthSubmit" type="submit" class="w-full py-3 rounded-full bg-[#141210] text-[#FAF7F2] text-xs uppercase tracking-widest font-semibold">
             Sign In
           </button>
         </form>
@@ -126,12 +202,12 @@
 
       <!-- Logged-in View -->
       <div id="custOrdersView" class="hidden space-y-4">
-        <div class="flex items-center justify-between bg-[#F2ECE1] px-4 py-3 rounded-xl text-xs">
+        <div class="flex items-center justify-between bg-[#EFE8DC] px-4 py-3 rounded-xl text-xs">
           <span>Signed in as <strong id="custEmailDisplay"></strong></span>
           <button id="custLogoutBtn" type="button" class="text-[#9E472A] font-semibold hover:underline">Sign Out</button>
         </div>
-        <h4 class="font-editorial text-xl font-semibold">My Orders</h4>
-        <div id="custOrdersList" class="space-y-3 text-sm"></div>
+        <h4 class="font-editorial text-xl font-semibold">My Orders &amp; Live Tracking</h4>
+        <div id="custOrdersList" class="space-y-4 text-sm"></div>
       </div>
     </div>
   </div>
@@ -142,16 +218,16 @@
     let authMode = 'signin';
     let products = [];
     let cart = [];
+    let selectedSizes = {};
     let activeCat = 'All';
     let storeSettings = { shippingFee: 199, freeShippingThreshold: 3999 };
 
-    // Load persistent cart, promo, and shipping details
     try {
-      const savedCart = JSON.parse(localStorage.getItem('veloraa_cart_v1') || '[]');
+      const savedCart = JSON.parse(localStorage.getItem('nayrav_cart_v1') || '[]');
       if (Array.isArray(savedCart)) cart = savedCart;
-      const savedPromo = localStorage.getItem('veloraa_promo_v1');
+      const savedPromo = localStorage.getItem('nayrav_promo_v1');
       if (savedPromo) document.getElementById('promoInput').value = savedPromo;
-      const savedCust = JSON.parse(localStorage.getItem('veloraa_customer_v1') || '{}');
+      const savedCust = JSON.parse(localStorage.getItem('nayrav_customer_v1') || '{}');
       if (savedCust.name) document.getElementById('chkName').value = savedCust.name;
       if (savedCust.email) document.getElementById('chkEmail').value = savedCust.email;
       if (savedCust.phone) document.getElementById('chkPhone').value = savedCust.phone;
@@ -160,14 +236,14 @@
 
     function saveCart() {
       try {
-        localStorage.setItem('veloraa_cart_v1', JSON.stringify(cart));
-        localStorage.setItem('veloraa_promo_v1', document.getElementById('promoInput').value);
+        localStorage.setItem('nayrav_cart_v1', JSON.stringify(cart));
+        localStorage.setItem('nayrav_promo_v1', document.getElementById('promoInput').value);
       } catch (e) {}
     }
 
     function saveCustomerFields() {
       try {
-        localStorage.setItem('veloraa_customer_v1', JSON.stringify({
+        localStorage.setItem('nayrav_customer_v1', JSON.stringify({
           name: document.getElementById('chkName').value,
           email: document.getElementById('chkEmail').value,
           phone: document.getElementById('chkPhone').value,
@@ -203,7 +279,7 @@
       if (status === 'success') {
         cart = [];
         saveCart();
-        banner.textContent = `Order confirmed! Thank you for shopping with VELORAA. Order ID: ${orderNum || ''}`;
+        banner.textContent = `Order confirmed! Thank you for shopping with NAYRAV. Order ID: ${orderNum || ''}`;
         banner.className = 'bg-emerald-100 text-emerald-900 px-4 py-3 text-center text-sm font-medium';
         banner.classList.remove('hidden');
       } else if (status === 'failed') {
@@ -221,45 +297,73 @@
       products = await prodRes.json();
       if (setRes.ok) {
         storeSettings = await setRes.json();
+        const bar = document.getElementById('topPromoBar');
+        if (storeSettings.shippingFee === 0) {
+          bar.innerHTML = 'COMPLIMENTARY SHIPPING ON ALL ORDERS &nbsp;|&nbsp; USE CODE <strong class="text-[#E2C285]">NAYRAV10</strong> FOR 10% OFF';
+        } else if (storeSettings.freeShippingThreshold > 0) {
+          bar.innerHTML = `COMPLIMENTARY SHIPPING OVER ₹${Number(storeSettings.freeShippingThreshold).toLocaleString('en-IN')} &nbsp;|&nbsp; USE CODE <strong class="text-[#E2C285]">NAYRAV10</strong> FOR 10% OFF`;
+        } else {
+          bar.innerHTML = 'EXPRESS PAN-INDIA DELIVERY &nbsp;|&nbsp; USE CODE <strong class="text-[#E2C285]">NAYRAV10</strong> FOR 10% OFF';
+        }
       }
       renderProducts();
       renderCart();
     }
 
     function renderProducts() {
-      const list = activeCat === 'All' ? products : products.filter(p => p.category === activeCat);
-      document.getElementById('productGrid').innerHTML = list.map(p => `
-        <article class="flex flex-col">
-          <div class="relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#F2ECE1] border border-[#E5DDD0] mb-3">
-            <img src="${p.image_url}" alt="${p.title}" class="w-full h-full object-cover" />
-            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#FAF7F2]/90 text-[10px] uppercase tracking-wider font-semibold">${p.badge}</span>
+      const list = activeCat === 'All'
+        ? products
+        : products.filter(p => (p.category || '').toLowerCase() === activeCat.toLowerCase());
+
+      if (list.length === 0) {
+        document.getElementById('productGrid').innerHTML = '<div class="col-span-full text-center py-12 text-sm text-[#6B6259]">New pieces in this category arriving soon.</div>';
+        return;
+      }
+
+      document.getElementById('productGrid').innerHTML = list.map(p => {
+        const sizes = Array.isArray(p.sizes) && p.sizes.length ? p.sizes : ['S', 'M', 'L', 'XL'];
+        const chosen = selectedSizes[p.id] || (sizes.includes('M') ? 'M' : sizes[0]);
+        selectedSizes[p.id] = chosen;
+        const outOfStock = p.stock <= 0;
+        return `
+        <article class="group flex flex-col bg-white rounded-2xl border border-[#E5DDD0]/80 p-3 shadow-sm hover:shadow-md transition-shadow">
+          <div class="relative aspect-[3/4] rounded-xl overflow-hidden bg-[#F2ECE1] mb-3.5">
+            <img src="${p.image_url}" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#141210]/85 text-[#FAF7F2] text-[10px] uppercase tracking-wider font-semibold">${p.badge || 'Collection'}</span>
           </div>
-          <div class="flex justify-between items-start gap-2">
+          <div class="flex justify-between items-start gap-2 px-1">
             <div>
-              <p class="text-[11px] uppercase tracking-wider text-[#6B6259]">${p.category} • ${p.stock} left</p>
-              <h3 class="font-editorial text-xl font-semibold">${p.title}</h3>
+              <p class="text-[10px] uppercase tracking-wider text-[#6B6259]">${p.category} • ${outOfStock ? 'Sold Out' : p.stock + ' left'}</p>
+              <h3 class="font-editorial text-xl font-semibold leading-snug mt-0.5">${p.title}</h3>
             </div>
-            <span class="text-sm font-semibold">₹${p.price.toLocaleString('en-IN')}</span>
+            <span class="text-sm font-semibold whitespace-nowrap">₹${Number(p.price).toLocaleString('en-IN')}</span>
           </div>
-          <button type="button" data-add="${p.id}" class="mt-3 py-2 rounded-full bg-[#1E1B18] text-[#FAF7F2] hover:bg-[#9E472A] text-xs uppercase tracking-wider font-medium">
-            Add to Bag
+          <div class="flex flex-wrap gap-1.5 mt-3 px-1">
+            ${sizes.map(sz => `
+              <button type="button" data-pick-size="${p.id}" data-size="${sz}" class="px-2.5 py-1 rounded-md text-[11px] font-medium border ${chosen === sz ? 'bg-[#141210] text-[#FAF7F2] border-[#141210]' : 'bg-[#FAF7F2] text-[#4A433C] border-[#E5DDD0] hover:border-[#141210]'}">
+                ${sz}
+              </button>
+            `).join('')}
+          </div>
+          <button type="button" data-add="${p.id}" ${outOfStock ? 'disabled' : ''} class="mt-3 py-2.5 rounded-full ${outOfStock ? 'bg-[#D8CEC0] text-[#6B6259] cursor-not-allowed' : 'bg-[#141210] text-[#FAF7F2] hover:bg-[#9E472A]'} text-xs uppercase tracking-wider font-medium transition-colors">
+            ${outOfStock ? 'Out of Stock' : 'Add to Bag'}
           </button>
-        </article>
-      `).join('');
+        </article>`;
+      }).join('');
     }
 
     function renderCart() {
       document.getElementById('cartBadge').textContent = cart.reduce((s, i) => s + i.qty, 0);
-      document.getElementById('cartItems').innerHTML = cart.map(item => {
+      document.getElementById('cartItems').innerHTML = cart.map((item, idx) => {
         const p = products.find(x => x.id === item.productId);
         if (!p) return '';
         return `
           <div class="flex justify-between items-center border-b border-[#E5DDD0] pb-3 text-sm">
             <div>
               <p class="font-medium">${p.title}</p>
-              <p class="text-xs text-[#6B6259]">Qty: ${item.qty} × ₹${p.price.toLocaleString('en-IN')}</p>
+              <p class="text-xs text-[#6B6259]">Size: ${item.size || 'M'} • Qty: ${item.qty} × ₹${p.price.toLocaleString('en-IN')}</p>
             </div>
-            <button type="button" data-rem="${p.id}" class="text-xs text-red-600">Remove</button>
+            <button type="button" data-rem-idx="${idx}" class="text-xs text-red-600 hover:underline">Remove</button>
           </div>
         `;
       }).join('') || '<p class="text-sm text-[#6B6259] text-center py-10">Your bag is empty.</p>';
@@ -268,13 +372,41 @@
         const p = products.find(x => x.id === i.productId);
         return s + (p ? p.price * i.qty : 0);
       }, 0);
-      const promo = document.getElementById('promoInput').value.trim().toUpperCase() === 'VELORAA10' ? Math.round(sub * 0.1) : 0;
+      const promo = document.getElementById('promoInput').value.trim().toUpperCase() === 'NAYRAV10' ? Math.round(sub * 0.1) : 0;
       const after = sub - promo;
       const isFree = after === 0 || storeSettings.shippingFee === 0 || (storeSettings.freeShippingThreshold > 0 && after >= storeSettings.freeShippingThreshold);
       const ship = isFree ? 0 : storeSettings.shippingFee;
       document.getElementById('cartSubtotal').textContent = '₹' + after.toLocaleString('en-IN');
       document.getElementById('cartShipping').textContent = ship === 0 ? 'Free' : '₹' + ship;
       document.getElementById('cartTotal').textContent = '₹' + (after + ship).toLocaleString('en-IN');
+    }
+
+    const TRACK_STEPS = [
+      { key: 'unfulfilled', label: 'Placed' },
+      { key: 'processing', label: 'Packed' },
+      { key: 'picked_up', label: 'Picked Up' },
+      { key: 'shipped', label: 'Shipped' },
+      { key: 'out_for_delivery', label: 'Out for Delivery' },
+      { key: 'delivered', label: 'Delivered' }
+    ];
+
+    function renderOrderTracker(status) {
+      if (status === 'cancelled') {
+        return '<p class="text-xs font-semibold text-red-600 pt-1">Order Cancelled</p>';
+      }
+      const activeIdx = Math.max(0, TRACK_STEPS.findIndex(s => s.key === status));
+      return `
+        <div class="pt-2">
+          <div class="grid grid-cols-6 gap-1">
+            ${TRACK_STEPS.map((st, idx) => `
+              <div class="text-center">
+                <div class="h-1.5 rounded-full ${idx <= activeIdx ? 'bg-[#9E472A]' : 'bg-[#E5DDD0]'}"></div>
+                <p class="text-[9px] mt-1 leading-tight ${idx <= activeIdx ? 'text-[#141210] font-semibold' : 'text-[#8D847B]'}">${st.label}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
     }
 
     async function loadCustomerOrders() {
@@ -294,16 +426,17 @@
         return;
       }
       listEl.innerHTML = orders.map(o => `
-        <div class="p-3.5 rounded-xl border border-[#E5DDD0] bg-white space-y-1.5">
+        <div class="p-4 rounded-xl border border-[#E5DDD0] bg-white space-y-2">
           <div class="flex justify-between font-semibold">
             <span>${o.order_number}</span>
             <span>₹${Number(o.total).toLocaleString('en-IN')}</span>
           </div>
-          <p class="text-xs text-[#6B6259]">${(o.order_items || []).map(i => `${i.product_title} × ${i.quantity}`).join(', ')}</p>
-          <div class="flex justify-between text-xs pt-1">
-            <span>Payment: <strong>${o.payment_status}</strong></span>
-            <span>Status: <strong class="text-[#9E472A]">${o.fulfillment_status}</strong></span>
+          <p class="text-xs text-[#6B6259]">${(o.order_items || []).map(i => `${i.product_title} (${i.size}) × ${i.quantity}`).join(', ')}</p>
+          <div class="flex justify-between text-xs">
+            <span>Payment: <strong class="${o.payment_status === 'paid' ? 'text-emerald-700' : 'text-amber-700'}">${o.payment_status === 'paid' ? 'Paid' : o.payment_status}</strong></span>
+            <span>${new Date(o.created_at).toLocaleDateString('en-IN')}</span>
           </div>
+          ${renderOrderTracker(o.fulfillment_status)}
         </div>
       `).join('');
     }
@@ -314,27 +447,35 @@
       activeCat = b.dataset.cat;
       document.querySelectorAll('.cat-btn').forEach(x => {
         x.className = x.dataset.cat === activeCat
-          ? 'cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#1E1B18] text-[#FAF7F2]'
-          : 'cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#F2ECE1]';
+          ? 'cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#141210] text-[#FAF7F2] transition-colors'
+          : 'cat-btn px-4 py-2 rounded-full text-xs font-medium bg-[#EFE8DC] hover:bg-[#E5DDD0] transition-colors';
       });
       renderProducts();
     });
 
     document.getElementById('productGrid').addEventListener('click', (e) => {
+      const sizeBtn = e.target.closest('[data-pick-size]');
+      if (sizeBtn) {
+        selectedSizes[sizeBtn.dataset.pickSize] = sizeBtn.dataset.size;
+        renderProducts();
+        return;
+      }
       const btn = e.target.closest('[data-add]');
       if (!btn) return;
-      const existing = cart.find(i => i.productId === btn.dataset.add);
+      const pid = btn.dataset.add;
+      const sz = selectedSizes[pid] || 'M';
+      const existing = cart.find(i => i.productId === pid && i.size === sz);
       if (existing) existing.qty += 1;
-      else cart.push({ productId: btn.dataset.add, size: 'M', qty: 1 });
+      else cart.push({ productId: pid, size: sz, qty: 1 });
       saveCart();
       renderCart();
       document.getElementById('cartDrawer').classList.remove('hidden');
     });
 
     document.getElementById('cartItems').addEventListener('click', (e) => {
-      const rem = e.target.closest('[data-rem]');
+      const rem = e.target.closest('[data-rem-idx]');
       if (!rem) return;
-      cart = cart.filter(i => i.productId !== rem.dataset.rem);
+      cart.splice(Number(rem.dataset.remIdx), 1);
       saveCart();
       renderCart();
     });
@@ -352,8 +493,7 @@
     });
     document.getElementById('closeCheckoutBtn').addEventListener('click', () => document.getElementById('checkoutModal').classList.add('hidden'));
 
-    // Account modal events
-    document.getElementById('accountOpenBtn').addEventListener('click', () => {
+    function openAccountModal() {
       document.getElementById('accountModal').classList.remove('hidden');
       if (customerSession) {
         loadCustomerOrders();
@@ -361,19 +501,21 @@
         document.getElementById('custAuthView').classList.remove('hidden');
         document.getElementById('custOrdersView').classList.add('hidden');
       }
-    });
+    }
+    document.getElementById('accountOpenBtn').addEventListener('click', openAccountModal);
+    document.getElementById('heroTrackBtn').addEventListener('click', openAccountModal);
     document.getElementById('closeAccountBtn').addEventListener('click', () => document.getElementById('accountModal').classList.add('hidden'));
 
     document.getElementById('tabSignIn').addEventListener('click', () => {
       authMode = 'signin';
-      document.getElementById('tabSignIn').className = 'flex-1 py-2 rounded-full text-xs font-semibold bg-[#1E1B18] text-[#FAF7F2]';
-      document.getElementById('tabSignUp').className = 'flex-1 py-2 rounded-full text-xs font-semibold bg-[#F2ECE1] text-[#1E1B18]';
+      document.getElementById('tabSignIn').className = 'flex-1 py-2 rounded-full text-xs font-semibold bg-[#141210] text-[#FAF7F2]';
+      document.getElementById('tabSignUp').className = 'flex-1 py-2 rounded-full text-xs font-semibold bg-[#EFE8DC] text-[#141210]';
       document.getElementById('custAuthSubmit').textContent = 'Sign In';
     });
     document.getElementById('tabSignUp').addEventListener('click', () => {
       authMode = 'signup';
-      document.getElementById('tabSignUp').className = 'flex-1 py-2 rounded-full text-xs font-semibold bg-[#1E1B18] text-[#FAF7F2]';
-      document.getElementById('tabSignIn').className = 'flex-1 py-2 rounded-full text-xs font-semibold bg-[#F2ECE1] text-[#1E1B18]';
+      document.getElementById('tabSignUp').className = 'flex-1 py-2 rounded-full text-xs font-semibold bg-[#141210] text-[#FAF7F2]';
+      document.getElementById('tabSignIn').className = 'flex-1 py-2 rounded-full text-xs font-semibold bg-[#EFE8DC] text-[#141210]';
       document.getElementById('custAuthSubmit').textContent = 'Create Account';
     });
 

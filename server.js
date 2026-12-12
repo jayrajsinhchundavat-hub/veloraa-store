@@ -170,7 +170,7 @@ app.post('/api/orders/create-payu-order', async (req, res) => {
     }
 
     const cleanPromo = (promoCode || '').trim().toUpperCase();
-    const discount = cleanPromo === 'VELORAA10' ? Math.round(subtotal * 0.1) : 0;
+    const discount = cleanPromo === 'NAYRAV10' ? Math.round(subtotal * 0.1) : 0;
     const afterDiscount = subtotal - discount;
     const { shippingFee, freeShippingThreshold } = await getStoreSettings();
     const isFree = shippingFee === 0 || (freeShippingThreshold > 0 && afterDiscount >= freeShippingThreshold);
@@ -206,7 +206,7 @@ app.post('/api/orders/create-payu-order', async (req, res) => {
     if (itemsErr) return res.status(500).json({ error: itemsErr.message });
 
     const amountStr = Number(total).toFixed(2);
-    const productinfo = `VELORAA Order ${orderNumber}`;
+    const productinfo = `NAYRAV Order ${orderNumber}`;
     const firstname = customer.name.trim().split(/\s+/)[0] || 'Customer';
     const email = customer.email.trim();
     const phone = customer.phone.trim();
@@ -424,5 +424,5 @@ app.patch('/api/admin/settings', requireAdmin, async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`VELORAA server running at http://localhost:${PORT}`);
+  console.log(`NAYRAV server running at http://localhost:${PORT}`);
 });

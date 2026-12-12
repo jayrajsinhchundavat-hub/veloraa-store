@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VELORAA Admin — Store Management</title>
+  <title>NAYRAV Admin — Store Management</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -16,7 +16,7 @@
   <!-- Header -->
   <header class="bg-[#1E1B18] text-[#FAF7F2] px-6 py-4 flex items-center justify-between">
     <div class="flex items-center gap-4">
-      <span class="font-editorial text-2xl tracking-[0.2em]">VELORAA</span>
+      <span class="font-editorial text-2xl tracking-[0.2em]">NAYRAV</span>
       <span class="text-xs uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-[#9E472A] text-white">Admin</span>
     </div>
     <div class="flex items-center gap-4 text-xs">
@@ -33,7 +33,7 @@
       <form id="loginForm" class="space-y-4">
         <div>
           <label class="block text-xs uppercase tracking-wider font-medium mb-1">Email</label>
-          <input id="loginEmail" type="email" required class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0] text-sm" placeholder="admin@veloraa.in" />
+          <input id="loginEmail" type="email" required class="w-full px-3.5 py-2.5 rounded-lg border border-[#E5DDD0] text-sm" placeholder="admin@nayrav.in" />
         </div>
         <div>
           <label class="block text-xs uppercase tracking-wider font-medium mb-1">Password</label>
@@ -161,7 +161,7 @@
         <input name="title" required placeholder="Product Title (e.g. Ajrakh Linen Jacket)" class="w-full px-3.5 py-2 rounded-lg border border-[#E5DDD0]" />
         <div class="grid grid-cols-2 gap-3">
           <select name="category" class="px-3.5 py-2 rounded-lg border border-[#E5DDD0]">
-            <option>Shirts</option><option>Co-ords</option><option>Outerwear</option><option>Dresses</option>
+            <option>Men's Wear</option><option>Women's Wear</option><option>Shirts</option><option>Co-ords</option><option>Outerwear</option><option>Dresses</option><option>Accessories</option>
           </select>
           <input name="price" type="number" required placeholder="Price (INR)" class="px-3.5 py-2 rounded-lg border border-[#E5DDD0]" />
         </div>
@@ -290,13 +290,21 @@
       document.getElementById('ordersTableBody').innerHTML = filtered.map(o => `
         <tr>
           <td class="px-5 py-4 font-medium">${o.order_number}<div class="text-xs text-[#6B6259]">${new Date(o.created_at).toLocaleDateString('en-IN')}</div></td>
-          <td class="px-5 py-4">${o.customer_name}<div class="text-xs text-[#6B6259]">${o.customer_email}</div></td>
+          <td class="px-5 py-4">${o.customer_name}<div class="text-xs text-[#6B6259]">${o.customer_email}${o.customer_phone ? ' • ' + o.customer_phone : ''}</div><div class="text-[11px] text-[#6B6259] max-w-xs truncate" title="${o.shipping_address || ''}">${o.shipping_address || ''}</div></td>
           <td class="px-5 py-4 text-xs">${(o.order_items || []).map(i => `${i.product_title} (${i.size}) x${i.quantity}`).join('<br>')}</td>
           <td class="px-5 py-4 font-semibold">₹${o.total.toLocaleString('en-IN')}</td>
           <td class="px-5 py-4"><span class="px-2.5 py-1 rounded-full text-xs font-medium ${badgeClass(o.payment_status)}">${o.payment_status === 'paid' ? 'success' : o.payment_status}</span></td>
           <td class="px-5 py-4">
             <select data-order-id="${o.id}" class="order-status-select px-2.5 py-1.5 rounded-lg border border-[#E5DDD0] text-xs">
-              ${['unfulfilled', 'processing', 'shipped', 'delivered', 'cancelled'].map(st => `<option value="${st}" ${o.fulfillment_status === st ? 'selected' : ''}>${st}</option>`).join('')}
+              ${[
+                ['unfulfilled', 'Order Placed'],
+                ['processing', 'Packed / Processing'],
+                ['picked_up', 'Picked Up'],
+                ['shipped', 'Shipped (In Transit)'],
+                ['out_for_delivery', 'Out for Delivery'],
+                ['delivered', 'Delivered'],
+                ['cancelled', 'Cancelled']
+              ].map(([val, lbl]) => `<option value="${val}" ${o.fulfillment_status === val ? 'selected' : ''}>${lbl}</option>`).join('')}
             </select>
           </td>
         </tr>
@@ -350,10 +358,14 @@
     document.getElementById('ordersTableBody').addEventListener('change', async (e) => {
       const sel = e.target.closest('.order-status-select');
       if (!sel) return;
-      await apiFetch('/api/admin/orders/' + sel.dataset.orderId, {
+      const res = await apiFetch('/api/admin/orders/' + sel.dataset.orderId, {
         method: 'PATCH',
         body: JSON.stringify({ fulfillment_status: sel.value })
       });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert('Could not update status: ' + (err.error || 'Please run the SQL status update in Supabase first.'));
+      }
     });
 
     document.getElementById('productsTableBody').addEventListener('change', async (e) => {
